@@ -10,9 +10,8 @@ import com.milezerosoftware.mc.screenshotmanagerenhanced.ui.Sizing;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 
 import java.util.function.Predicate;
 
@@ -93,7 +92,7 @@ public class UiButton extends UiNode {
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc != null && mc.getSoundManager() != null) {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            AbstractWidget.playButtonClickSound(mc.getSoundManager());
         }
         if (onPress != null) {
             onPress.onPress(this);
