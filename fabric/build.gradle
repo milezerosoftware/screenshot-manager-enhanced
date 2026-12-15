@@ -5,7 +5,7 @@ def isUnobfuscated = project.ext.has("isUnobfuscated") && project.ext.isUnobfusc
 if (isUnobfuscated) {
     apply plugin: 'net.fabricmc.fabric-loom'
 } else {
-    apply plugin: 'fabric-loom'
+    apply plugin: 'net.fabricmc.fabric-loom-remap'
 }
 
 version = "${project.mod_version}-${project.minecraft_version}"
@@ -18,8 +18,7 @@ base {
 repositories {
     maven { url = "https://maven.isxander.dev/releases" }
     maven { url = "https://maven.terraformersmc.com/" }
-    maven { url = "https://maven.wispforest.io/releases/" }
-    maven { url = "https://jitpack.io" } // needed for 26.1
+    maven { url = "https://jitpack.io" }
 }
 
 dependencies {
@@ -38,11 +37,6 @@ dependencies {
     "${impl}"("dev.isxander:yet-another-config-lib:${project.yacl_version}")
     // ModMenu
     "${impl}"("com.terraformersmc:modmenu:${project.modmenu_version}")
-    
-    // owo-lib
-    "${impl}"("io.wispforest:owo-lib:${project.owo_version}")
-    include "io.wispforest:owo-lib:${project.owo_version}"
-    // include "com.github.kdl-org:kdl4j:${project.kdl_version}" // needed for 26.1
 }
 
 // Helper: Determine if this MC version needs merged sources (V1 mappings)
@@ -87,7 +81,7 @@ if (!needsMergedSources) {
     sourceSets.main.resources.srcDirs += [project(":common").file("src/client/resources")]
 }
 
-processResources {
+tasks.withType(ProcessResources).configureEach {
     inputs.property "version", project.version
     inputs.property "minecraft_version", project.minecraft_version
     inputs.property "loader_version", project.loader_version

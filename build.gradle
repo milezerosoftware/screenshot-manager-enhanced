@@ -18,7 +18,7 @@ def isUnobfuscated = project.ext.has("isUnobfuscated") && project.ext.isUnobfusc
 if (isUnobfuscated) {
 	apply plugin: 'net.fabricmc.fabric-loom'
 } else {
-	apply plugin: 'fabric-loom'
+	apply plugin: 'net.fabricmc.fabric-loom-remap'
 }
 
 def getVersionSuffix() {
@@ -53,8 +53,7 @@ base {
 
 repositories {
 	maven { url = "https://maven.isxander.dev/releases" }  // YetAnotherConfigLib (YACL)
-	maven {url = "https://maven.terraformersmc.com/" }  // ModMenu
-	maven { url = "https://maven.wispforest.io/releases/" } // owo-lib
+	maven { url = "https://maven.terraformersmc.com/" }  // ModMenu
 	maven { url = "https://jitpack.io" }
 }
 
@@ -163,13 +162,13 @@ publishing {
 // --- Build-All Automation ---
 
 def isBelowBaseline(String mcVersion) {
-    if (mcVersion.startsWith("26.")) return false
     def parts = mcVersion.split('\\.')
     if (parts.length < 2) return true
     try {
         int major = parts[0].toInteger()
         int minor = parts[1].toInteger()
         int patch = parts.length >= 3 ? parts[2].toInteger() : 0
+        if (major >= 26) return false
         if (major < 1) return true
         if (major == 1) {
             if (minor < 21) return true
