@@ -46,15 +46,13 @@ jobs:
           versions=$(for f in versionProperties/*.properties; do
             if [ -f "$f" ] && ! grep -q "build_disabled=true" "$f"; then
               v=$(basename "$f" .properties)
-              if [[ "$v" =~ ^26\. ]]; then
+              IFS='.' read -r major minor patch <<< "$v"
+              patch=${patch:-0}
+              if [ "$major" -ge 26 ]; then
                 echo "$v"
-              else
-                IFS='.' read -r major minor patch <<< "$v"
-                patch=${patch:-0}
-                if [ "$major" -eq 1 ]; then
-                  if [ "$minor" -lt 21 ] || { [ "$minor" -eq 21 ] && [ "$patch" -lt 11 ]; }; then
-                    continue
-                  fi
+              elif [ "$major" -eq 1 ]; then
+                if [ "$minor" -lt 21 ] || { [ "$minor" -eq 21 ] && [ "$patch" -lt 11 ]; }; then
+                  continue
                 fi
                 echo "$v"
               fi

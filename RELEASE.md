@@ -91,7 +91,7 @@ modrinth_slug=screenshot-manager-enhanced
 modrinth_id=xs5bRkXn
 modrinth_game_versions=26.2
 modrinth_mod_loaders=fabric
-modrinth_required_dependencies=modmenu, cloth-config
+modrinth_required_dependencies=modmenu, yacl
 ```
 
 ---
@@ -175,7 +175,7 @@ If a release fails midway (for instance, network timeout or API error during Mod
 
 Before creating a release that includes a new Minecraft version (e.g., `26.2`):
 
-1. **Create Properties File**: Add `versionProperties/<mc_ver>.properties` defining dependencies (`fabric_version`, `loader_version`, `cloth_config_version`, `modmenu_version`, `owo_version`, `java_version`, and `ui_version`).
+1. **Create Properties File**: Add `versionProperties/<mc_ver>.properties` defining dependencies (`fabric_version`, `loader_version`, `loom_version`, `yacl_version`, `modmenu_version`, `java_version`, and `ui_version`).
 2. **Version Bridges**: If the new MC version has API changes, provide the appropriate version-specific implementations (under `common/src/client/java-<ui_version>/`).
 3. **Verify Locally**:
    ```bash
@@ -194,7 +194,7 @@ Before creating a release that includes a new Minecraft version (e.g., `26.2`):
 ## FAQ
 
 **Q: Do I need to manually update release workflows when adding a Minecraft version?**  
-No. The release and build workflows automatically scan `versionProperties/*.properties` dynamically to discover all supported versions (versions `26.x` and `>= 1.21.11` without `build_disabled=true`).
+No. The release and build workflows automatically scan `versionProperties/*.properties` dynamically to discover all supported versions (versions `>= 26.0` and `>= 1.21.11` without `build_disabled=true`).
 
 **Q: Can I test without publishing?**  
 Create a pre-release tag like `v1.0.0-rc1`. It will still publish, but marked as pre-release.
