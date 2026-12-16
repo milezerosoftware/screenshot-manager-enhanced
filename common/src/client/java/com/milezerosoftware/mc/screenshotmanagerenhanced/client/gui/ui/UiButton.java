@@ -148,7 +148,7 @@ public class UiButton extends UiNode {
 
     @Override
     public boolean onMouseDown(double mouseX, double mouseY, int button, Rect clipRect) {
-        if (button == 0 && isActive() && isPointWithinClippedBounds(mouseX, mouseY, clipRect)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isActive() && isPointWithinClippedBounds(mouseX, mouseY, clipRect)) {
             FocusController<UiNode> fc = focusController();
             if (fc != null) {
                 if (canFocus(FocusSource.MOUSE_CLICK)) {

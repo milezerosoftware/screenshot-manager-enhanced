@@ -97,6 +97,8 @@ tasks.withType(ProcessResources).configureEach {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = Integer.parseInt(project.java_version)
+    it.inputs.property("minecraft_version", project.minecraft_version)
+    it.inputs.property("ui_version", uiVersion)
 }
 
 java {

@@ -6,6 +6,7 @@ import com.milezerosoftware.mc.screenshotmanagerenhanced.ui.Positioning;
 import com.milezerosoftware.mc.screenshotmanagerenhanced.ui.Rect;
 import com.milezerosoftware.mc.screenshotmanagerenhanced.ui.ScrollMath;
 import com.milezerosoftware.mc.screenshotmanagerenhanced.ui.Sizing;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.Objects;
 
@@ -165,7 +166,7 @@ public class ScrollContainer extends UiContainer {
             return blocksPointer();
         }
 
-        if (button == 0 && maxScroll() > 0) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && maxScroll() > 0) {
             ScrollMath.ThumbMetrics thumb = ScrollMath.computeThumb(viewport, lastContentHeight, scrollOffset);
             if (thumb.trackRect().contains(mouseX, mouseY)) {
                 if (!thumb.thumbRect().contains(mouseX, mouseY)) {
@@ -189,7 +190,7 @@ public class ScrollContainer extends UiContainer {
 
     @Override
     public boolean onMouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (draggingScrollbar && button == 0) {
+        if (draggingScrollbar && button == InputConstants.MOUSE_BUTTON_LEFT) {
             int max = maxScroll();
             if (max > 0) {
                 ScrollMath.ThumbMetrics thumb = ScrollMath.computeThumb(innerBox(), lastContentHeight, dragStartOffset);
@@ -209,7 +210,7 @@ public class ScrollContainer extends UiContainer {
     @Override
     public boolean onMouseUp(double mouseX, double mouseY, int button) {
         boolean wasDragging = this.draggingScrollbar;
-        if (button == 0) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             this.draggingScrollbar = false;
         }
         boolean childHandled = content.onMouseUp(mouseX, mouseY, button);

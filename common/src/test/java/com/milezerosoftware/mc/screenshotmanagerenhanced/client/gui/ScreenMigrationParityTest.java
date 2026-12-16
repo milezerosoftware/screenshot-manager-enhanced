@@ -16,6 +16,9 @@ import com.milezerosoftware.mc.screenshotmanagerenhanced.ui.Sizing;
 import com.milezerosoftware.mc.screenshotmanagerenhanced.ui.VerticalAlignment;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -395,6 +398,20 @@ class ScreenMigrationParityTest {
                     "right group pinned to footer right at w=" + screenW);
             assertTrue(leftGroup.bounds().right() < rightGroup.bounds().x(),
                     "left and right footer groups must not overlap at w=" + screenW);
+        }
+    }
+
+    @Test
+    void clientMouseHandlersUseInputConstantsMouseButtonLeftNotHardcodedZero() throws IOException {
+        Path uiDir = Path.of("src/client/java/com/milezerosoftware/mc/screenshotmanagerenhanced/client/gui/ui");
+        assertTrue(Files.isDirectory(uiDir), "Expected UI directory at " + uiDir.toAbsolutePath());
+
+        for (String fileName : List.of("UiButton.java", "ScrollContainer.java")) {
+            String source = Files.readString(uiDir.resolve(fileName));
+            assertTrue(source.contains("InputConstants.MOUSE_BUTTON_LEFT"),
+                    fileName + " must use InputConstants.MOUSE_BUTTON_LEFT for GLFW/SDL3 compatibility");
+            assertFalse(source.contains("button == 0"),
+                    fileName + " must not hardcode button == 0 (breaks SDL3 on MC 26.3+)");
         }
     }
 }
