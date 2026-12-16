@@ -3,7 +3,7 @@ package com.milezerosoftware.mc.screenshotmanagerenhanced.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
-import net.fabricmc.loader.api.FabricLoader;
+import com.milezerosoftware.mc.screenshotmanagerenhanced.platform.PlatformServices;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -60,7 +60,7 @@ public class ConfigManager {
     }
 
     private static Path getDefaultConfigPath() {
-        return FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE_NAME);
+        return PlatformServices.getInstance().getConfigDir().resolve(CONFIG_FILE_NAME);
     }
 
     private static boolean hasConfigChangedOnDisk() {
@@ -71,7 +71,7 @@ public class ConfigManager {
                 return currentModified > lastModified;
             }
         } catch (Exception e) {
-            // If we can't check (e.g. FabricLoader not available in tests), assume no
+            // If we can't check (e.g. PlatformServices not available in tests), assume no
             // change
         }
         return false;

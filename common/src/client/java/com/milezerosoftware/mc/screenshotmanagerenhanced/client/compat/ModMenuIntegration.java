@@ -20,7 +20,7 @@ import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.gui.SearchFieldWidget;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.loader.api.FabricLoader;
+import com.milezerosoftware.mc.screenshotmanagerenhanced.platform.PlatformServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -73,7 +73,7 @@ public class ModMenuIntegration implements ModMenuApi {
     }
 
     private Screen createConfigScreen(Screen parent, ModConfig currentConfig) {
-        Path defaultScreenshotsPath = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+        Path defaultScreenshotsPath = PlatformServices.getInstance().getGameDir().resolve("screenshots");
         String defaultPathStr = defaultScreenshotsPath.toAbsolutePath().toString();
         String initialCustomPath = (currentConfig.customPathConfig.customPath == null
                 || currentConfig.customPathConfig.customPath.isBlank())
