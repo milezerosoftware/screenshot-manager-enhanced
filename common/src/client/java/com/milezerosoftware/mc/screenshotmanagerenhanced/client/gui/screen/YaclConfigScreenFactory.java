@@ -1,4 +1,4 @@
-package com.milezerosoftware.mc.screenshotmanagerenhanced.client.compat;
+package com.milezerosoftware.mc.screenshotmanagerenhanced.client.gui.screen;
 
 import com.milezerosoftware.mc.screenshotmanagerenhanced.client.util.FilePickerHelper;
 import com.milezerosoftware.mc.screenshotmanagerenhanced.client.util.ScreenUtils;
@@ -7,8 +7,7 @@ import com.milezerosoftware.mc.screenshotmanagerenhanced.config.ConfigScreenLogi
 import com.milezerosoftware.mc.screenshotmanagerenhanced.config.CustomPathConfig;
 import com.milezerosoftware.mc.screenshotmanagerenhanced.config.GroupingMode;
 import com.milezerosoftware.mc.screenshotmanagerenhanced.config.ModConfig;
-import com.terraformersmc.modmenu.api.ConfigScreenFactory;
-import com.terraformersmc.modmenu.api.ModMenuApi;
+import com.milezerosoftware.mc.screenshotmanagerenhanced.platform.PlatformServices;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
@@ -18,9 +17,6 @@ import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.gui.SearchFieldWidget;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import com.milezerosoftware.mc.screenshotmanagerenhanced.platform.PlatformServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -35,44 +31,47 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-@Environment(EnvType.CLIENT)
-public class ModMenuIntegration implements ModMenuApi {
+/**
+ * Loader-neutral YACL configuration screen builder usable from ModMenu (Fabric/Quilt),
+ * IConfigScreenFactory (NeoForge), and ConfigScreenFactory (Forge).
+ */
+public final class YaclConfigScreenFactory {
 
-    @Override
-    public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return parent -> {
-            ModConfig currentConfig = ConfigManager.getInstance();
-            if (currentConfig.customPathConfig == null) {
-                currentConfig.customPathConfig = new CustomPathConfig();
-            }
-
-            // Check consistency on entry: if custom save path is enabled in config
-            // without warning acknowledgment, prompt immediately before opening settings.
-            if (ConfigScreenLogic.needsEntryWarning(currentConfig)) {
-                return new ConfirmScreen(
-                        confirmed -> {
-                            if (confirmed) {
-                                currentConfig.customPathConfig.hasAcknowledgedWarning = true;
-                            } else {
-                                currentConfig.customSavePathEnabled = false;
-                            }
-                            currentConfig.advancedSettings = currentConfig.customSavePathEnabled
-                                    || currentConfig.embedMetadata;
-                            ConfigManager.save();
-                            ScreenUtils.setScreen(createConfigScreen(parent, currentConfig));
-                        },
-                        Component.literal("Custom Save Path Warning")
-                                .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
-                        buildEntryWarningMessage(),
-                        Component.literal("Keep Enabled").withStyle(ChatFormatting.GREEN),
-                        Component.literal("Disable Feature").withStyle(ChatFormatting.RED));
-            }
-
-            return createConfigScreen(parent, currentConfig);
-        };
+    private YaclConfigScreenFactory() {
     }
 
-    private Screen createConfigScreen(Screen parent, ModConfig currentConfig) {
+    public static Screen create(Screen parent) {
+        ModConfig currentConfig = ConfigManager.getInstance();
+        if (currentConfig.customPathConfig == null) {
+            currentConfig.customPathConfig = new CustomPathConfig();
+        }
+
+        // Check consistency on entry: if custom save path is enabled in config
+        // without warning acknowledgment, prompt immediately before opening settings.
+        if (ConfigScreenLogic.needsEntryWarning(currentConfig)) {
+            return new ConfirmScreen(
+                    confirmed -> {
+                        if (confirmed) {
+                            currentConfig.customPathConfig.hasAcknowledgedWarning = true;
+                        } else {
+                            currentConfig.customSavePathEnabled = false;
+                        }
+                        currentConfig.advancedSettings = currentConfig.customSavePathEnabled
+                                || currentConfig.embedMetadata;
+                        ConfigManager.save();
+                        ScreenUtils.setScreen(createConfigScreen(parent, currentConfig));
+                    },
+                    Component.literal("Custom Save Path Warning")
+                            .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
+                    buildEntryWarningMessage(),
+                    Component.literal("Keep Enabled").withStyle(ChatFormatting.GREEN),
+                    Component.literal("Disable Feature").withStyle(ChatFormatting.RED));
+        }
+
+        return createConfigScreen(parent, currentConfig);
+    }
+
+    private static Screen createConfigScreen(Screen parent, ModConfig currentConfig) {
         Path defaultScreenshotsPath = PlatformServices.getInstance().getGameDir().resolve("screenshots");
         String defaultPathStr = defaultScreenshotsPath.toAbsolutePath().toString();
         String initialCustomPath = (currentConfig.customPathConfig.customPath == null
@@ -199,7 +198,7 @@ public class ModMenuIntegration implements ModMenuApi {
                 .generateScreen(parent);
     }
 
-    private void showValidationErrorToast(String errorMessage) {
+    private static void showValidationErrorToast(String errorMessage) {
         ToastManager toastManager = ScreenUtils.getToastManager();
         if (toastManager == null) {
             return;
@@ -214,7 +213,7 @@ public class ModMenuIntegration implements ModMenuApi {
                 Component.literal(details));
     }
 
-    private void showCustomPathWarningDialog(ModConfig config, Screen parent) {
+    private static void showCustomPathWarningDialog(ModConfig config, Screen parent) {
         Minecraft client = Minecraft.getInstance();
         if (client == null) {
             return;
