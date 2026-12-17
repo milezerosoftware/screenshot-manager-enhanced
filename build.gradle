@@ -216,6 +216,40 @@ tasks.register("buildAllAll") {
     group = "build all"
     description = "Build all loaders for all configured Minecraft versions"
     dependsOn "buildAllFabric"
+    mustRunAfter "ciCommonTest"
+}
+
+tasks.register("ciCommonTest", Exec) {
+    group = "verification"
+    description = "Run common unit tests with --rerun-tasks for local CI parity"
+    commandLine "./gradlew", ":common:test", "--rerun-tasks", "--no-daemon"
+}
+
+tasks.register("ciCheck") {
+    group = "verification"
+    description = "Run full local CI check: unit tests, all version/loader builds, and built JAR contract verification"
+    dependsOn "ciCommonTest", "buildAllAll"
+    doLast {
+        versionList.each { mcVersion ->
+            def jarFile = file("fabric/build/libs/${project.archives_base_name}-${project.mod_version}-${mcVersion}.jar")
+            if (!jarFile.exists() || jarFile.length() <= 0) {
+                throw new GradleException("Missing or empty Fabric JAR for MC ${mcVersion}: ${jarFile.absolutePath}")
+            }
+            new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+                if (zip.getEntry("fabric.mod.json") == null) {
+                    throw new GradleException("Missing fabric.mod.json in ${jarFile.name}")
+                }
+                def forbiddenEntries = zip.entries().findAll { entry ->
+                    def lower = entry.name.toLowerCase(java.util.Locale.ROOT)
+                    lower.contains("owo") || lower.contains("wispforest")
+                }.collect { it.name }
+                if (!forbiddenEntries.isEmpty()) {
+                    throw new GradleException("Unexpected owo/wispforest entries in ${jarFile.name}: ${forbiddenEntries}")
+                }
+            }
+            logger.lifecycle("Verified CI JAR contract: ${jarFile.name} (${jarFile.length()} bytes)")
+        }
+    }
 }
 
 apply from: 'gradle/release.gradle'
