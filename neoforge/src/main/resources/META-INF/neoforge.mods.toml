@@ -1,0 +1,39 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="Apache-2.0"
+issueTrackerURL="https://github.com/milezerosoftware/screenshot-manager-enhanced/issues"
+
+[[mods]]
+modId="screenshot_manager_enhanced"
+version="${version}"
+displayName="Screenshot Manager Enhanced"
+displayURL="https://modrinth.com/project/screenshot-manager-enhanced"
+logoFile="assets/screenshot-manager-enhanced/icon.png"
+authors="Scriptmunkee"
+description='''
+An advanced screenshot manager to help organize your screenshots between different worlds, dimensions, and game modes. Works in single player and multiplayer.
+'''
+
+[[mixins]]
+config="screenshot-manager-enhanced.client.mixins.json"
+
+[[dependencies.screenshot_manager_enhanced]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neoforge_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.screenshot_manager_enhanced]]
+    modId="minecraft"
+    type="required"
+    versionRange="[${minecraft_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.screenshot_manager_enhanced]]
+    modId="yet_another_config_lib_v3"
+    type="required"
+    versionRange="[3.8.0,)"
+    ordering="NONE"
+    side="CLIENT"

@@ -1,0 +1,81 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.150'
+    id 'maven-publish'
+}
+
+version = "${project.mod_version}-${project.minecraft_version}"
+group = project.maven_group
+
+base {
+    archivesName = "${project.archives_base_name}-neoforge"
+}
+
+repositories {
+    maven { url = "https://maven.isxander.dev/releases" }
+    maven { url = "https://maven.neoforged.net/releases" }
+    mavenCentral()
+}
+
+def uiVersion = project.hasProperty("ui_version") ? project.ui_version : "21"
+
+// Compile common sources directly (avoids Loom-vs-ModDevGradle :common jar remapping collisions)
+sourceSets.main.java.srcDirs += [
+    project(":common").file("src/main/java"),
+    project(":common").file("src/client/java"),
+    project(":common").file("src/client/java-${uiVersion}")
+]
+sourceSets.main.resources.srcDirs += [
+    project(":common").file("src/main/resources"),
+    project(":common").file("src/client/resources")
+]
+
+neoForge {
+    version = project.neoforge_version
+
+    runs {
+        client {
+            client()
+            if (org.gradle.internal.os.OperatingSystem.current().isMacOsX()) {
+                jvmArgument '-XstartOnFirstThread'
+            }
+        }
+    }
+
+    mods {
+        screenshot_manager_enhanced {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    implementation "dev.isxander:yet-another-config-lib:${project.yacl_neoforge_version}"
+}
+
+tasks.withType(ProcessResources).configureEach {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", project.minecraft_version
+    inputs.property "neoforge_version", project.neoforge_version
+    inputs.property "java_version", project.java_version
+
+    exclude '**/.DS_Store'
+
+    filesMatching(["META-INF/neoforge.mods.toml", "*.mixins.json"]) {
+        expand "version": project.version,
+               "minecraft_version": project.minecraft_version,
+               "neoforge_version": project.neoforge_version,
+               "java_version": project.java_version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = Integer.parseInt(project.java_version)
+    it.inputs.property("minecraft_version", project.minecraft_version)
+    it.inputs.property("ui_version", uiVersion)
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.toVersion(project.java_version)
+    targetCompatibility = JavaVersion.toVersion(project.java_version)
+}
