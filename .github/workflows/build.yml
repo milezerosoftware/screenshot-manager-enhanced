@@ -46,15 +46,13 @@ jobs:
           versions=$(for f in versionProperties/*.properties; do
             if [ -f "$f" ] && ! grep -q "build_disabled=true" "$f"; then
               v=$(basename "$f" .properties)
-              if [[ "$v" =~ ^26\. ]]; then
+              IFS='.' read -r major minor patch <<< "$v"
+              patch=${patch:-0}
+              if [ "$major" -ge 26 ]; then
                 echo "$v"
-              else
-                IFS='.' read -r major minor patch <<< "$v"
-                patch=${patch:-0}
-                if [ "$major" -eq 1 ]; then
-                  if [ "$minor" -lt 21 ] || { [ "$minor" -eq 21 ] && [ "$patch" -lt 11 ]; }; then
-                    continue
-                  fi
+              elif [ "$major" -eq 1 ]; then
+                if [ "$minor" -lt 21 ] || { [ "$minor" -eq 21 ] && [ "$patch" -lt 11 ]; }; then
+                  continue
                 fi
                 echo "$v"
               fi
@@ -77,9 +75,10 @@ jobs:
       - name: determine java version
         id: java-version
         run: |
+          min_gradle_java=25
           java_ver=$(grep '^java_version=' versionProperties/${{ matrix.mc_ver }}.properties | cut -d'=' -f2 | tr -d '\r\n')
-          if [ -z "$java_ver" ]; then
-            java_ver="21"
+          if [ -z "$java_ver" ] || [ "$java_ver" -lt "$min_gradle_java" ]; then
+            java_ver="$min_gradle_java"
           fi
           echo "version=$java_ver" >> $GITHUB_OUTPUT
       - name: setup jdk

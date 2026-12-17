@@ -1,15 +1,13 @@
 package com.milezerosoftware.mc.screenshotmanagerenhanced.client.render;
 
 import com.milezerosoftware.mc.screenshotmanagerenhanced.client.render.ThumbnailLruCache.CacheKey;
+import com.milezerosoftware.mc.screenshotmanagerenhanced.client.util.ScreenUtils;
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
-import java.lang.reflect.Constructor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -26,7 +24,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * Manages asynchronous thumbnail decoding, bounded LRU GPU texture caching,
@@ -71,60 +68,6 @@ public class ScreenshotTextureManager {
                     return t;
                 }
             });
-
-    /**
-     * Cached reflective resolution of the {@link DynamicTexture} constructor
-     * across supported Minecraft versions (1.21.1-1.21.4 vs 1.21.5+ / 26.x).
-     */
-    private static final class DynamicTextureFactory {
-        private static final Constructor<?> CONSTRUCTOR;
-        private static final boolean TAKES_SUPPLIER;
-
-        static {
-            Constructor<?> resolved = null;
-            boolean supplierFirst = false;
-            Class<?> textureClass = DynamicTexture.class;
-
-            // Try (NativeImage) - 1.20, 1.21.1-1.21.4
-            try {
-                resolved = textureClass.getConstructor(NativeImage.class);
-            } catch (NoSuchMethodException ignored) {
-                // Fall through to inspect other constructors
-            }
-
-            // Try (Supplier, NativeImage) - 1.21.5+ / 26.x
-            if (resolved == null) {
-                for (Constructor<?> c : textureClass.getConstructors()) {
-                    Class<?>[] types = c.getParameterTypes();
-                    if (types.length == 2
-                            && types[1] == NativeImage.class
-                            && Supplier.class.isAssignableFrom(types[0])) {
-                        resolved = c;
-                        supplierFirst = true;
-                        break;
-                    }
-                }
-            }
-
-            if (resolved == null) {
-                LOGGER.error("Could not find a suitable DynamicTexture constructor!");
-            }
-
-            CONSTRUCTOR = resolved;
-            TAKES_SUPPLIER = supplierFirst;
-        }
-
-        static DynamicTexture create(Identifier id, NativeImage image) throws ReflectiveOperationException {
-            if (CONSTRUCTOR == null) {
-                return null;
-            }
-            if (TAKES_SUPPLIER) {
-                Supplier<String> label = () -> "dynamic_" + id.getPath();
-                return (DynamicTexture) CONSTRUCTOR.newInstance(label, image);
-            }
-            return (DynamicTexture) CONSTRUCTOR.newInstance(image);
-        }
-    }
 
     private static final class DecodedThumbnail {
         final CacheKey key;
@@ -421,16 +364,7 @@ public class ScreenshotTextureManager {
 
     private static boolean registerTextureSafe(Identifier id, NativeImage image) {
         try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc == null || mc.getTextureManager() == null) {
-                return false;
-            }
-            DynamicTexture texture = DynamicTextureFactory.create(id, image);
-            if (texture == null) {
-                return false;
-            }
-            mc.getTextureManager().register(id, texture);
-            return true;
+            return ScreenUtils.registerDynamicTexture(id, image);
         } catch (Exception e) {
             LOGGER.error("Failed to register dynamic texture {}", id, e);
             return false;
@@ -442,10 +376,7 @@ public class ScreenshotTextureManager {
             return;
         }
         try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null && mc.getTextureManager() != null) {
-                mc.getTextureManager().release(id);
-            }
+            ScreenUtils.releaseDynamicTexture(id);
         } catch (Exception e) {
             LOGGER.debug("Failed to release texture {}", id, e);
         }
