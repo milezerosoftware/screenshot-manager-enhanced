@@ -75,9 +75,10 @@ jobs:
       - name: determine java version
         id: java-version
         run: |
+          min_gradle_java=25
           java_ver=$(grep '^java_version=' versionProperties/${{ matrix.mc_ver }}.properties | cut -d'=' -f2 | tr -d '\r\n')
-          if [ -z "$java_ver" ]; then
-            java_ver="21"
+          if [ -z "$java_ver" ] || [ "$java_ver" -lt "$min_gradle_java" ]; then
+            java_ver="$min_gradle_java"
           fi
           echo "version=$java_ver" >> $GITHUB_OUTPUT
       - name: setup jdk
