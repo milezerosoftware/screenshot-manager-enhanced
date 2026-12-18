@@ -2,6 +2,7 @@
 
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 ![Fabric](https://img.shields.io/badge/modloader-Fabric-fee6ad)
+![NeoForge](https://img.shields.io/badge/modloader-NeoForge-d97706)
 <!-- ![GitHub Sponsors](https://img.shields.io/github/sponsors/scriptmunkeeofficial) -->
 
 A mod designed to keep your Minecraft screenshots organized automatically. Say goodbye to a cluttered **screenshots** folder! This mod intelligently sorts your screenshots into folders based on the world, dimension, date, or a combination of these.
@@ -11,7 +12,7 @@ A mod designed to keep your Minecraft screenshots organized automatically. Say g
 * **Automatic Organization**: Screenshots are instantly sorted into subfolders upon capture.
 * **In-Game Gallery** 📸: Browse, inspect metadata, manage, and share your screenshots directly from within Minecraft.
 * **Per-World Configuration**: Customize settings for your single-player or specific server worlds.
-* **In-Game Configuration**: Unified settings UI powered by [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) and [Mod Menu](https://modrinth.com/mod/modmenu), complete with live folder previews and path validation.
+* **In-Game Configuration**: Unified settings UI powered by [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl), accessible via [Mod Menu](https://modrinth.com/mod/modmenu) on Fabric or NeoForge's built-in **Mods → Config** screen, complete with live folder previews and path validation.
 * **Flexible Grouping Modes**: Customize how you want your folders structured. The mod generates paths based on your current context.
   * **`WORLD`** (Default): Groups screenshots by the world or server name.
     * Example: `screenshots/My_Survival_World/`
@@ -64,12 +65,21 @@ The easiest way to install **Screenshot Manager Enhanced** is through the Modrin
 
 For those who prefer the manual route:
 
+### Fabric
 1. **Install Fabric Loader**: Make sure you have the [Fabric Loader](https://fabricmc.net/use/installer/) installed for your version of Minecraft.
 2. **Download Dependencies**: You will need the following mods:
     * [Fabric API](https://modrinth.com/mod/fabric-api)
     * [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) (Required for configuration screen)
     * [Mod Menu](https://modrinth.com/mod/modmenu) (Recommended for accessing settings)
-3. **Download Mod**: Go to the [GitHub Releases](#) page and download the latest `.jar` file.
+3. **Download Mod**: Go to the [GitHub Releases](https://github.com/milezerosoftware/screenshot-manager-enhanced/releases) page and download the latest Fabric `.jar` file.
+4. **Install**: Drop the `.jar` files into your `.minecraft/mods` folder.
+5. **Launch**: Start Minecraft and enjoy organized screenshots!
+
+### NeoForge
+1. **Install NeoForge**: Make sure you have [NeoForge](https://neoforged.net/) installed for your version of Minecraft.
+2. **Download Dependencies**: You will need:
+    * [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) (Required for configuration screen; no Mod Menu required)
+3. **Download Mod**: Go to the [GitHub Releases](https://github.com/milezerosoftware/screenshot-manager-enhanced/releases) page and download the latest NeoForge `.jar` file.
 4. **Install**: Drop the `.jar` files into your `.minecraft/mods` folder.
 5. **Launch**: Start Minecraft and enjoy organized screenshots!
 
@@ -88,7 +98,7 @@ Once installed, the mod works automatically with the default setting (Group by `
 To change the settings:
 
 1. Open the Pause Menu or Main Menu.
-2. Click on the **Mods** button (requires Mod Menu).
+2. Click on the **Mods** button (requires Mod Menu on Fabric, or uses the built-in **Mods** button on NeoForge).
 3. Search for **Screenshot Manager Enhanced** and click the **Config** button to open **SME Settings**:
    * **Grouping Mode**: Pick your preferred folder organization mode with live example folder path previews.
    * **Metadata**: Toggle **Embed Screenshot Metadata** to store world, biome, and coordinate XMP data in new screenshots.
@@ -101,22 +111,30 @@ We welcome contributions!
 
 1. **Fork the Repository**
 2. **Clone**: `git clone https://github.com/milezerosoftware/screenshot-manager-enhanced.git`
-3. **Make Changes**: Core logic resides in `common/`. Loader-specific code is in `fabric/`.
-4. **Test**: Run unit tests with `./gradlew :common:test -Pmc_ver=26.2` or run client locally with `./gradlew :fabric:runClient -Pmc_ver=26.2`.
+3. **Make Changes**: Core logic, UI, and `PlatformServices` abstractions reside in `common/`. Loader-specific integrations live in `fabric/` (Fabric + Mod Menu) and `neoforge/` (NeoForge + `IConfigScreenFactory`).
+4. **Test**: Run unit tests with `./gradlew :common:test -Pmc_ver=26.3 --no-daemon` or run a client locally with `./gradlew :fabric:runClient -Pmc_ver=26.3 --no-daemon` or `./gradlew :neoforge:runClient -Pmc_ver=26.3 --no-daemon`.
 5. **Pull Request**: Submit a PR targeting `main` with a clear description of your changes.
 
 Please report any bugs or feature requests on the [Issue Tracker](https://github.com/milezerosoftware/screenshot-manager-enhanced/issues).
 
 ### 🛠️ Building from Source
 
-This project uses a multi-module Gradle structure to support multiple Minecraft versions dynamically.
+This project uses a multi-module Gradle structure (`common/`, `fabric/`, `neoforge/`) to support multiple loaders and Minecraft versions dynamically.
+
+> [!NOTE]
+> **Prerequisites:** JDK 25+ is required to run Gradle and Fabric Loom `1.19.7` (even when compiling the Java 21 baseline target for Minecraft `1.21.11`).
 
 #### Build All (Recommended)
 
-Build all configured Minecraft versions for Fabric in one command:
+Build all configured Minecraft versions across loaders:
 
 ```bash
-./gradlew buildAllFabric
+# Build both Fabric and NeoForge for all active MC versions
+./gradlew buildAllAll --no-daemon
+
+# Or build a single loader across all active MC versions
+./gradlew buildAllFabric --no-daemon
+./gradlew buildAllNeoForge --no-daemon
 ```
 
 #### Run Unit Tests
@@ -125,26 +143,30 @@ Run unit tests across common components:
 
 ```bash
 # Run tests for specific MC version
-./gradlew :common:test -Pmc_ver=26.2
+./gradlew :common:test -Pmc_ver=26.3 --no-daemon
 
 # Or against Java 21 baseline target
-./gradlew :common:test -Pmc_ver=1.21.11
+./gradlew :common:test -Pmc_ver=1.21.11 --no-daemon
 ```
 
-#### Build Specific Version
+#### Build & Run Specific Version
 
 To build or run for a specific Minecraft version, pass the `-Pmc_ver` property:
 
 ```bash
-# Build Fabric for MC 26.2
-./gradlew :fabric:build -Pmc_ver=26.2
+# Build Fabric for MC 26.3
+./gradlew :fabric:build -Pmc_ver=26.3 --no-daemon
 
-# Run client for testing in MC 26.2
-./gradlew :fabric:runClient -Pmc_ver=26.2
+# Build NeoForge for MC 26.3
+./gradlew :neoforge:build -Pmc_ver=26.3 --no-daemon
+
+# Run client for testing in MC 26.3
+./gradlew :fabric:runClient -Pmc_ver=26.3 --no-daemon
+./gradlew :neoforge:runClient -Pmc_ver=26.3 --no-daemon
 ```
 
 > [!NOTE]
-> Supported Minecraft versions are defined dynamically by property files in `versionProperties/` (e.g. `1.21.11`, `26.1.2`, `26.2`). The build system automatically detects and builds active versions.
+> Supported Minecraft versions are defined dynamically by property files in `versionProperties/` (`1.21.11`, `26.1.2`, `26.2`, `26.3`, `26.4`). The build system automatically detects and builds active versions.
 
 ## 🚀 Release Process
 
