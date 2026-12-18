@@ -5,6 +5,37 @@ All notable changes to Screenshot Manager Enhanced will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-17
+
+### Added
+
+- **NeoForge Loader Support (#87)**: Added full NeoForge support across Minecraft `1.21.11`, `26.1.2`, `26.2`, `26.3`, and `26.4`, including native **Mods → Config** integration via `IConfigScreenFactory` and multi-loader builds (`buildAllNeoForge`, `buildAllAll`)
+- **Minecraft 26.3 & 26.4 Support (#85)**: Added full support for Minecraft `26.3` and `26.4`, including SDL3 mouse button handling and Vulkan-safe GUI texture rendering
+- **Lightweight Custom UI Library (#85)**: Built a zero-dependency vanilla Minecraft gallery UI replacing `owo-lib` with responsive layout, scrolling, keyboard focus, and 5-version rendering bridges (`1.21.11`–`26.4`)
+
+### Changed
+
+- **Platform Abstraction (`PlatformServices`, #87)**: Decoupled `common/` from Fabric and ModMenu via a `ServiceLoader`-backed `PlatformServices` SPI and shared `YaclConfigScreenFactory`
+- **Multi-Loader Release Publishing**: Updated `publishRelease` to build and publish both Fabric and NeoForge JARs to GitHub Releases and Modrinth
+- **Branding & Gallery Documentation (#84)**: Refreshed marketing imagery and updated `README.md`, `RELEASE.md`, `Gallery.md`, and `AGENTS.md` for multi-loader support
+
+### Removed
+
+- **`owo-lib` Dependency (Breaking, #85)**: Removed `owo-lib` completely along with legacy pre-1.21.11 UI bridges, eliminating third-party UI lock-in and Jar-in-Jar bloat
+
+### Fixed
+
+- **Minecraft 26.3+ SDL3 Clicks & 26.4 UI Sounds (#85)**: Updated gallery button and scroll interactions to `InputConstants.MOUSE_BUTTON_LEFT` and migrated button click sounds to `AbstractWidget.playButtonClickSound`
+- **NeoForge 26+ `logoFile` Deprecation Warning (#87)**: Configured `neoforge.mods.toml` to emit `iconFile` on Minecraft `26+` while preserving `logoFile` on `1.21.11`
+
+### Internal & Development
+
+- Upgraded build tooling to Gradle `9.8.2`, Fabric Loom `1.19.7`, Fabric Loader `0.20.1`, and ModDevGradle `2.0.150` with JDK 25 runtime support and `27.x`-ready major version checks
+- Hardened GitHub Actions CI (`prepare-and-test` cache warm-up, `max-parallel: 2`, `--refresh-dependencies` retry backoff) and added local `./gradlew ciCheck` JAR contract verification (#86)
+- Added comprehensive JUnit 5 tests covering the custom UI engine, `PlatformServices`, `NeoForgeMetadataTest`, `CiWorkflowConfigTest`, and multi-loader `ReleaseHelperTest`
+
+---
+
 ## [3.0.0] - 2026-11-27
 
 ### Added
