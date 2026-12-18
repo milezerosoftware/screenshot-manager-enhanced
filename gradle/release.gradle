@@ -329,32 +329,44 @@ tasks.register("publishRelease") {
             }
         }
 
-        println "\n--- Step 1: Building Release Artifacts for all versions ---"
+        println "\n--- Step 1: Building Release Artifacts for all versions and loaders ---"
         if (!isDryRun()) {
-            // Run buildAllFabric cleanly using ProcessBuilder
+            // Run buildAllAll cleanly using ProcessBuilder
             def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
             def gradlewCmd = isWindows ? new File(project.rootDir, "gradlew.bat").absolutePath : new File(project.rootDir, "gradlew").absolutePath
-            runCommand([gradlewCmd, "buildAllFabric", "-PskipSources=true", "--no-daemon"], true)
+            runCommand([gradlewCmd, "buildAllAll", "-PskipSources=true", "--no-daemon"], true)
         } else {
-            println "[DRY-RUN] Would run: ./gradlew buildAllFabric -PskipSources=true --no-daemon"
+            println "[DRY-RUN] Would run: ./gradlew buildAllAll -PskipSources=true --no-daemon"
         }
 
-        // Verify generated jars
+        // Verify generated jars across configured loaders
         def versionList = project.versionList
         println "\nTarget versions configured: ${versionList}"
-        def libsDir = file("fabric/build/libs")
         List<File> artifacts = []
+        List<Map> releaseTargets = []
 
         versionList.each { mcVer ->
-            def expectedJar = new File(libsDir, "screenshot-manager-enhanced-${version}-${mcVer}.jar")
-            if (!isDryRun()) {
-                if (!expectedJar.exists() || expectedJar.length() == 0) {
-                    throw new GradleException("Expected release artifact missing or empty: ${expectedJar.absolutePath}")
+            def propsFile = file("versionProperties/${mcVer}.properties")
+            def props = new Properties()
+            propsFile.withInputStream { props.load(it) }
+
+            List<String> targetLoaders = ReleaseHelper.parseLoaders(props.getProperty("builds_for", "fabric"))
+            targetLoaders.each { loader ->
+                String relPath = ReleaseHelper.resolveArtifactRelativePath(
+                    loader, project.archives_base_name.toString(), version, mcVer
+                )
+                File expectedJar = file(relPath)
+                releaseTargets.add([mcVer: mcVer, loader: loader, jar: expectedJar, props: props])
+
+                if (!isDryRun()) {
+                    if (!expectedJar.exists() || expectedJar.length() == 0) {
+                        throw new GradleException("Expected release artifact missing or empty: ${expectedJar.absolutePath}")
+                    }
+                    artifacts.add(expectedJar)
+                    println "Verified artifact: ${expectedJar.name} (${String.format('%.2f MB', expectedJar.length() / (1024.0 * 1024.0))})"
+                } else {
+                    println "[DRY-RUN] Verified target artifact mapping (${loader}) for MC ${mcVer}: ${expectedJar.name}"
                 }
-                artifacts.add(expectedJar)
-                println "Verified artifact: ${expectedJar.name} (${String.format('%.2f MB', expectedJar.length() / (1024.0 * 1024.0))})"
-            } else {
-                println "[DRY-RUN] Verified target artifact mapping for MC ${mcVer}: ${expectedJar.name}"
             }
         }
 
@@ -372,7 +384,7 @@ tasks.register("publishRelease") {
         if (isDryRun()) {
             println "[DRY-RUN] Would run: git tag -a ${tag} -m 'Release ${tag}'"
             println "[DRY-RUN] Would run: git push origin ${tag}"
-            println "[DRY-RUN] Would run: gh release create ${tag} fabric/build/libs/*.jar --draft --title '${tag}' --notes-file ${tempNotesFile.absolutePath}"
+            println "[DRY-RUN] Would run: gh release create ${tag} fabric/build/libs/*.jar neoforge/build/libs/*.jar --draft --title '${tag}' --notes-file ${tempNotesFile.absolutePath}"
         } else {
             if (localTagCheck.isEmpty()) {
                 runGitCmd(["git", "tag", "-a", tag, "-m", "Release ${tag}"])
@@ -394,7 +406,7 @@ tasks.register("publishRelease") {
         tempNotesFile.delete()
 
         // Gate: Confirm Modrinth Publish
-        def proceedModrinth = askUser("\nReady to publish ${versionList.size()} artifacts to Modrinth?", "y")
+        def proceedModrinth = askUser("\nReady to publish ${releaseTargets.size()} artifacts to Modrinth?", "y")
         if (!proceedModrinth.equalsIgnoreCase("y")) {
             println "Modrinth upload skipped. The release remains as a Draft on GitHub."
             return
@@ -405,24 +417,25 @@ tasks.register("publishRelease") {
         println "Modrinth Changelog Preview (Player-focused):\n"
         println playerNotes
 
-        versionList.each { mcVer ->
-            def propsFile = file("versionProperties/${mcVer}.properties")
-            def props = new Properties()
-            propsFile.withInputStream { props.load(it) }
+        releaseTargets.each { target ->
+            Properties props = target.props as Properties
+            String mcVer = target.mcVer
+            String loader = target.loader
+            File jarFile = target.jar as File
 
-            def modrinthVersion = "${tag}+${mcVer}"
+            def modrinthVersion = ReleaseHelper.formatModrinthVersionNumber(tag, mcVer, loader)
+            def modrinthName = ReleaseHelper.formatModrinthVersionName(tag, mcVer, loader)
             def gameVersions = props.getProperty("modrinth_game_versions", mcVer).split(',').collect { it.trim() }
-            def loaders = props.getProperty("modrinth_mod_loaders", "fabric").split(',').collect { it.trim() }
+            def loaders = [loader]
             def rawProjectId = props.getProperty("modrinth_id") ?: props.getProperty("modrinth_slug", "xs5bRkXn")
             def modrinthProjectId = ReleaseHelper.resolveModrinthProjectId(rawProjectId)
 
             if (isDryRun()) {
-                println "[DRY-RUN] Would upload to Modrinth (${modrinthBaseUrl}): projectId=${modrinthProjectId}, version=${modrinthVersion}, status=${modrinthStatus}, game_versions=${gameVersions}, loaders=${loaders}"
+                println "[DRY-RUN] Would upload to Modrinth (${modrinthBaseUrl}): projectId=${modrinthProjectId}, version=${modrinthVersion}, name='${modrinthName}', status=${modrinthStatus}, game_versions=${gameVersions}, loaders=${loaders}, file=${jarFile.name}"
             } else {
                 println "Uploading to Modrinth (${modrinthBaseUrl}): ${modrinthVersion} (Project: ${modrinthProjectId}, Status: ${modrinthStatus}, Game: ${gameVersions}, Loaders: ${loaders})..."
-                def jarFile = new File(libsDir, "screenshot-manager-enhanced-${version}-${mcVer}.jar")
                 uploadToModrinth(modrinthBaseUrl, modrinthToken, modrinthProjectId,
-                                 modrinthVersion, playerNotes, gameVersions, loaders, jarFile, modrinthStatus)
+                                 modrinthVersion, modrinthName, playerNotes, gameVersions, loaders, jarFile, modrinthStatus)
                 println "Uploaded ${modrinthVersion} to Modrinth successfully!"
             }
         }
@@ -444,8 +457,8 @@ tasks.register("publishRelease") {
 }
 
 // Helper to perform multipart POST to Modrinth API v2
-def uploadToModrinth(String baseUrl, String token, String projectId, String versionNumber, String changelog,
-                     List<String> gameVersions, List<String> loaders, File jarFile, String status = "listed") {
+def uploadToModrinth(String baseUrl, String token, String projectId, String versionNumber, String versionName,
+                     String changelog, List<String> gameVersions, List<String> loaders, File jarFile, String status = "listed") {
     def boundary = "----ModrinthUploadBoundary" + System.currentTimeMillis()
     def url = new URL("${baseUrl}/v2/version")
     def conn = (HttpURLConnection) url.openConnection()
@@ -457,7 +470,7 @@ def uploadToModrinth(String baseUrl, String token, String projectId, String vers
 
     // Construct data JSON conforming to Modrinth CreatableVersion OpenAPI schema
     def data = ReleaseHelper.buildModrinthVersionPayload(
-        projectId, versionNumber, "Screenshot Manager Enhanced ${versionNumber}",
+        projectId, versionNumber, versionName,
         changelog, gameVersions, loaders, status
     )
     def dataJson = groovy.json.JsonOutput.toJson(data)

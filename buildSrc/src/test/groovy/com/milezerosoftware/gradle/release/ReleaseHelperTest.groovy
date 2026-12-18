@@ -170,4 +170,35 @@ SPACED_KEY = spaced_value
         )
         assertEquals("draft", draftPayload["status"])
     }
+
+    @Test
+    void testParseLoaders() {
+        assertEquals(["fabric", "neoforge"], ReleaseHelper.parseLoaders("fabric,neoforge"))
+        assertEquals(["fabric", "neoforge"], ReleaseHelper.parseLoaders(" Fabric , NeoForge "))
+        assertEquals(["fabric"], ReleaseHelper.parseLoaders(null))
+        assertEquals(["fabric"], ReleaseHelper.parseLoaders("  "))
+    }
+
+    @Test
+    void testResolveArtifactRelativePath() {
+        assertEquals(
+            "fabric/build/libs/screenshot-manager-enhanced-4.0.0-26.3.jar",
+            ReleaseHelper.resolveArtifactRelativePath("fabric", "screenshot-manager-enhanced", "4.0.0", "26.3")
+        )
+        assertEquals(
+            "neoforge/build/libs/screenshot-manager-enhanced-neoforge-4.0.0-26.3.jar",
+            ReleaseHelper.resolveArtifactRelativePath("NeoForge", "screenshot-manager-enhanced", "4.0.0", "26.3")
+        )
+        assertThrows(IllegalArgumentException) {
+            ReleaseHelper.resolveArtifactRelativePath("quilt", "screenshot-manager-enhanced", "4.0.0", "26.3")
+        }
+    }
+
+    @Test
+    void testFormatModrinthVersionNumberAndName() {
+        assertEquals("v4.0.0+26.3-fabric", ReleaseHelper.formatModrinthVersionNumber("v4.0.0", "26.3", "fabric"))
+        assertEquals("v4.0.0+26.3-neoforge", ReleaseHelper.formatModrinthVersionNumber("v4.0.0", "26.3", "NeoForge"))
+        assertEquals("Screenshot Manager Enhanced v4.0.0+26.3 (Fabric)", ReleaseHelper.formatModrinthVersionName("v4.0.0", "26.3", "fabric"))
+        assertEquals("Screenshot Manager Enhanced v4.0.0+26.3 (NeoForge)", ReleaseHelper.formatModrinthVersionName("v4.0.0", "26.3", "neoforge"))
+    }
 }

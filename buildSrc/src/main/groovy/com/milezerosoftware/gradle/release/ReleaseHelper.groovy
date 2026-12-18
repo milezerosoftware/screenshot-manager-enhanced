@@ -235,4 +235,60 @@ class ReleaseHelper {
             primary_file: "file"
         ]
     }
+
+    /**
+     * Parses comma-separated loader identifiers from versionProperties builds_for.
+     */
+    static List<String> parseLoaders(String buildsForValue) {
+        if (buildsForValue == null || buildsForValue.trim().isEmpty()) {
+            return ["fabric"]
+        }
+        List<String> parsed = buildsForValue.split(',')
+                .collect { it.trim().toLowerCase(Locale.ROOT) }
+                .findAll { !it.isEmpty() }
+        return parsed.isEmpty() ? ["fabric"] : parsed
+    }
+
+    /**
+     * Resolves the built release JAR path relative to project root for a given loader.
+     */
+    static String resolveArtifactRelativePath(String loader, String archivesBaseName, String modVersion, String mcVersion) {
+        String normalized = loader?.trim()?.toLowerCase(Locale.ROOT)
+        switch (normalized) {
+            case "fabric":
+                return "fabric/build/libs/${archivesBaseName}-${modVersion}-${mcVersion}.jar"
+            case "neoforge":
+                return "neoforge/build/libs/${archivesBaseName}-neoforge-${modVersion}-${mcVersion}.jar"
+            default:
+                throw new IllegalArgumentException("Unsupported mod loader for release artifact resolution: '${loader}'")
+        }
+    }
+
+    /**
+     * Formats a unique Modrinth version_number per Minecraft version and loader.
+     */
+    static String formatModrinthVersionNumber(String tag, String mcVersion, String loader) {
+        String normalized = loader?.trim()?.toLowerCase(Locale.ROOT)
+        return "${tag}+${mcVersion}-${normalized}"
+    }
+
+    /**
+     * Formats a human-readable Modrinth version display name per Minecraft version and loader.
+     */
+    static String formatModrinthVersionName(String tag, String mcVersion, String loader) {
+        String normalized = loader?.trim()?.toLowerCase(Locale.ROOT)
+        String loaderDisplay
+        switch (normalized) {
+            case "neoforge":
+                loaderDisplay = "NeoForge"
+                break
+            case "fabric":
+                loaderDisplay = "Fabric"
+                break
+            default:
+                loaderDisplay = normalized ? normalized.capitalize() : "Unknown"
+                break
+        }
+        return "Screenshot Manager Enhanced ${tag}+${mcVersion} (${loaderDisplay})"
+    }
 }
