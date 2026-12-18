@@ -19,7 +19,7 @@ Local Gradle tasks support both **Fabric** and **NeoForge**:
 ```
 
 > [!NOTE]
-> `publishRelease` in `gradle/release.gradle` currently runs `./gradlew buildAllFabric -PskipSources=true --no-daemon` and publishes Fabric JARs to GitHub Releases and Modrinth. Automated multi-loader publishing for NeoForge JARs (Modrinth / CurseForge) is not yet wired into `gradle/release.gradle`.
+> `publishRelease` in `gradle/release.gradle` runs `./gradlew buildAllAll -PskipSources=true --no-daemon` and publishes **both Fabric and NeoForge** JARs to GitHub Releases and Modrinth (`vX.Y.Z+<mc>-fabric` and `vX.Y.Z+<mc>-neoforge`). Automated CurseForge publishing is tracked in [#88](https://github.com/milezerosoftware/screenshot-manager-enhanced/issues/88).
 
 ## TL;DR Quick Reference
 
@@ -95,10 +95,10 @@ git pull
 The task will:
 1. Verify working tree is clean and on `main`.
 2. Extract the approved changelog notes for this version.
-3. Build release JARs for all configured Minecraft versions via `./gradlew buildAllFabric`.
+3. Build release JARs for all configured Minecraft versions and loaders via `./gradlew buildAllAll -PskipSources=true --no-daemon`.
 4. Create the git tag and push it to origin.
-5. Create a **GitHub Release in DRAFT mode** and attach all generated JARs.
-6. Publish all JARs directly to **Modrinth** using their v2 API.
+5. Create a **GitHub Release in DRAFT mode** and attach all generated Fabric and NeoForge JARs.
+6. Publish all Fabric and NeoForge JARs directly to **Modrinth** (`vX.Y.Z+<mc>-fabric` and `vX.Y.Z+<mc>-neoforge`) using their v2 API.
 7. Flip the GitHub Release from **Draft** to **Published**.
 
 ---
