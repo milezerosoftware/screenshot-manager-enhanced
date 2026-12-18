@@ -1,5 +1,26 @@
 # Release Guide
 
+## Prerequisites & Active Targets
+
+* **Supported Minecraft Versions:** Active targets are configured in `versionProperties/` (`1.21.11`, `26.1.2`, `26.2`, `26.3`, `26.4`).
+* **JDK Requirement:** JDK 25+ is required to run Gradle and Fabric Loom `1.19.7` (Minecraft `1.21.11` still compiles with `--release 21`, while `26.x+` compiles with `--release 25`).
+
+## Multi-Loader Build Matrix & Current Publishing Scope
+
+Local Gradle tasks support both **Fabric** and **NeoForge**:
+
+```bash
+# Build all active MC versions for both Fabric and NeoForge
+./gradlew buildAllAll --no-daemon
+
+# Build a single loader across all active MC versions
+./gradlew buildAllFabric --no-daemon    # -> fabric/build/libs/screenshot-manager-enhanced-<version>-<mc_ver>.jar
+./gradlew buildAllNeoForge --no-daemon  # -> neoforge/build/libs/screenshot-manager-enhanced-neoforge-<version>-<mc_ver>.jar
+```
+
+> [!NOTE]
+> `publishRelease` in `gradle/release.gradle` currently runs `./gradlew buildAllFabric -PskipSources=true --no-daemon` and publishes Fabric JARs to GitHub Releases and Modrinth. Automated multi-loader publishing for NeoForge JARs (Modrinth / CurseForge) is not yet wired into `gradle/release.gradle`.
+
 ## TL;DR Quick Reference
 
 ``` text
@@ -84,12 +105,24 @@ The task will:
 
 ## Dependency Configuration
 
-Dependencies are defined on a per-Minecraft-version basis in `versionProperties/<mc_ver>.properties`:
+Dependencies and platform settings are defined on a per-Minecraft-version basis in `versionProperties/<mc_ver>.properties` (for example, `26.3.properties`):
 
 ```properties
+java_version=25
+minecraft_version=26.3
+loader_version=0.20.1
+loom_version=1.19.7
+fabric_version=0.169.4+26.3
+yacl_version=3.9.12+26.3-fabric
+modmenu_version=21.0.3
+neoforge_version=26.3.0.119
+yacl_neoforge_version=3.9.12+26.3-neoforge
+builds_for=fabric,neoforge
+ui_version=26-3
+
 modrinth_slug=screenshot-manager-enhanced
 modrinth_id=xs5bRkXn
-modrinth_game_versions=26.2
+modrinth_game_versions=26.3
 modrinth_mod_loaders=fabric
 modrinth_required_dependencies=modmenu, yacl
 ```
@@ -173,20 +206,25 @@ If a release fails midway (for instance, network timeout or API error during Mod
 
 ## Adding a New Minecraft Version
 
-Before creating a release that includes a new Minecraft version (e.g., `26.2`):
+Before creating a release that includes a new Minecraft version (e.g., `26.4`):
 
-1. **Create Properties File**: Add `versionProperties/<mc_ver>.properties` defining dependencies (`fabric_version`, `loader_version`, `loom_version`, `yacl_version`, `modmenu_version`, `java_version`, and `ui_version`).
+1. **Create Properties File**: Add `versionProperties/<mc_ver>.properties` defining dependencies for both Fabric (`fabric_version`, `loader_version`, `loom_version`, `yacl_version`, `modmenu_version`) and NeoForge (`neoforge_version`, `yacl_neoforge_version`, `builds_for=fabric,neoforge`), along with `java_version` and `ui_version`. (`neoforge/build.gradle` automatically maps `logo_property` to `iconFile` for MC `26+` and `logoFile` for `< 26`.)
 2. **Version Bridges**: If the new MC version has API changes, provide the appropriate version-specific implementations (under `common/src/client/java-<ui_version>/`).
 3. **Verify Locally**:
    ```bash
    # Run tests for the version
    ./gradlew :common:test -Pmc_ver=<mc_ver> --no-daemon
 
-   # Build fabric artifact
+   # Build Fabric and NeoForge artifacts for the version
    ./gradlew :fabric:build -Pmc_ver=<mc_ver> --no-daemon
+   ./gradlew :neoforge:build -Pmc_ver=<mc_ver> --no-daemon
 
-   # Verify all configured versions build together
-   ./gradlew buildAllFabric --no-daemon
+   # Verify all configured versions and loaders build together
+   ./gradlew buildAllAll --no-daemon
+
+   # Optional client smoke tests
+   ./gradlew :fabric:runClient -Pmc_ver=<mc_ver> --no-daemon
+   ./gradlew :neoforge:runClient -Pmc_ver=<mc_ver> --no-daemon
    ```
 
 ---

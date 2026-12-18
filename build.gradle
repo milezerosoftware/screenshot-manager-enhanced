@@ -200,7 +200,7 @@ versionList.each { mcVersion ->
     tasks.register("buildFabric_${mcVersion.replace('.', '_')}", Exec) {
         group = "build all"
         description = "Build Fabric mod for Minecraft ${mcVersion}"
-        commandLine "./gradlew", ":fabric:build", "-Pmc_ver=${mcVersion}"
+        commandLine "./gradlew", ":fabric:build", "-Pmc_ver=${mcVersion}", "--no-daemon"
     }
 }
 
@@ -211,11 +211,27 @@ tasks.register("buildAllFabric") {
     dependsOn versionList.collect { "buildFabric_${it.replace('.', '_')}" }
 }
 
-// Future Aggregate Task (Loader-agnostic placeholder)
+// Individual NeoForge Build Tasks per version
+versionList.each { mcVersion ->
+    tasks.register("buildNeoForge_${mcVersion.replace('.', '_')}", Exec) {
+        group = "build all"
+        description = "Build NeoForge mod for Minecraft ${mcVersion}"
+        commandLine "./gradlew", ":neoforge:build", "-Pmc_ver=${mcVersion}", "--no-daemon"
+    }
+}
+
+// Aggregate NeoForge Build Task
+tasks.register("buildAllNeoForge") {
+    group = "build all"
+    description = "Build NeoForge mod for all configured Minecraft versions"
+    dependsOn versionList.collect { "buildNeoForge_${it.replace('.', '_')}" }
+}
+
+// Aggregate All Loaders Task
 tasks.register("buildAllAll") {
     group = "build all"
     description = "Build all loaders for all configured Minecraft versions"
-    dependsOn "buildAllFabric"
+    dependsOn "buildAllFabric", "buildAllNeoForge"
     mustRunAfter "ciCommonTest"
 }
 
@@ -230,14 +246,13 @@ tasks.register("ciCheck") {
     description = "Run full local CI check: unit tests, all version/loader builds, and built JAR contract verification"
     dependsOn "ciCommonTest", "buildAllAll"
     doLast {
-        versionList.each { mcVersion ->
-            def jarFile = file("fabric/build/libs/${project.archives_base_name}-${project.mod_version}-${mcVersion}.jar")
+        def verifyJarContract = { File jarFile, String loaderName, String expectedMetadataEntry ->
             if (!jarFile.exists() || jarFile.length() <= 0) {
-                throw new GradleException("Missing or empty Fabric JAR for MC ${mcVersion}: ${jarFile.absolutePath}")
+                throw new GradleException("Missing or empty ${loaderName} JAR: ${jarFile.absolutePath}")
             }
             new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
-                if (zip.getEntry("fabric.mod.json") == null) {
-                    throw new GradleException("Missing fabric.mod.json in ${jarFile.name}")
+                if (zip.getEntry(expectedMetadataEntry) == null) {
+                    throw new GradleException("Missing ${expectedMetadataEntry} in ${jarFile.name}")
                 }
                 def forbiddenEntries = zip.entries().findAll { entry ->
                     def lower = entry.name.toLowerCase(java.util.Locale.ROOT)
@@ -248,6 +263,19 @@ tasks.register("ciCheck") {
                 }
             }
             logger.lifecycle("Verified CI JAR contract: ${jarFile.name} (${jarFile.length()} bytes)")
+        }
+
+        versionList.each { mcVersion ->
+            verifyJarContract(
+                file("fabric/build/libs/${project.archives_base_name}-${project.mod_version}-${mcVersion}.jar"),
+                "Fabric (${mcVersion})",
+                "fabric.mod.json"
+            )
+            verifyJarContract(
+                file("neoforge/build/libs/${project.archives_base_name}-neoforge-${project.mod_version}-${mcVersion}.jar"),
+                "NeoForge (${mcVersion})",
+                "META-INF/neoforge.mods.toml"
+            )
         }
     }
 }

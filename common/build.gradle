@@ -32,7 +32,6 @@ if (!needsMergedSources) {
 repositories {
     mavenCentral()
     maven { url = "https://maven.isxander.dev/releases" }
-    maven { url = "https://maven.terraformersmc.com/" }
     maven { url = "https://jitpack.io" }
 }
 
@@ -51,7 +50,6 @@ dependencies {
     
     // Common mod dependencies
     "${impl}" "dev.isxander:yet-another-config-lib:${project.yacl_version}"
-    "${impl}" "com.terraformersmc:modmenu:${project.modmenu_version}"
 
     // Testing
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
@@ -64,7 +62,7 @@ tasks.withType(ProcessResources).configureEach {
     inputs.property "loader_version", project.loader_version
     inputs.property "java_version", project.java_version
 
-    filesMatching(["fabric.mod.json", "*.mixins.json"]) {
+    filesMatching(["*.mixins.json"]) {
         expand "version": project.version,
                "minecraft_version": project.minecraft_version,
                "loader_version": project.loader_version,

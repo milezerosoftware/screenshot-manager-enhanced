@@ -8,9 +8,5 @@
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "mixins": [
-    "ScreenshotRecorderMixin",
-    "GameMenuScreenMixin"
-  ]
+  }
 }

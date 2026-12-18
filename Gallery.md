@@ -42,7 +42,7 @@ Click any thumbnail to open the full-image viewer with **Copy**, **Delete** (mov
 
 ### Mod Menu Integration
 
-Access **Screenshot Manager Enhanced** and its configuration screen directly from Mod Menu.
+Access **Screenshot Manager Enhanced** and its configuration screen directly from Mod Menu on Fabric, or from NeoForge's built-in **Mods → Config** button (no Mod Menu required on NeoForge).
 
 ![Mod Menu Integration](resources/media/mod_menu.png)
 
