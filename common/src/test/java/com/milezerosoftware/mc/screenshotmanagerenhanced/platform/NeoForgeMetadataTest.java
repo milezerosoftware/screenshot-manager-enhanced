@@ -42,8 +42,10 @@ class NeoForgeMetadataTest {
         assertTrue(content.contains("modLoader=\"javafml\""), "Expected javafml modLoader");
         assertTrue(content.contains("modId=\"screenshot_manager_enhanced\""), "Expected NeoForge modId");
         assertTrue(content.contains("license=\"Apache-2.0\""), "Expected Apache-2.0 license");
-        assertTrue(content.contains("logoFile=\"assets/screenshot-manager-enhanced/icon.png\""),
-                "Expected logoFile pointing to shared icon asset");
+        assertTrue(content.contains("${logo_property}=\"assets/screenshot-manager-enhanced/icon.png\""),
+                "Expected parameterized logo/icon property pointing to shared icon asset");
+        assertFalse(content.contains("logoFile="),
+                "neoforge.mods.toml must not hardcode deprecated logoFile");
         assertTrue(content.contains("config=\"screenshot-manager-enhanced.client.mixins.json\""),
                 "Expected client mixins config reference");
         assertTrue(content.contains("modId=\"neoforge\""), "Expected neoforge dependency");
@@ -52,6 +54,21 @@ class NeoForgeMetadataTest {
 
         Path iconPath = repoRoot.resolve("common/src/main/resources/assets/screenshot-manager-enhanced/icon.png");
         assertTrue(Files.isRegularFile(iconPath), "Referenced icon.png must exist at " + iconPath);
+    }
+
+    @Test
+    void neoforgeBuildScriptSelectsIconFileForMc26PlusAndLogoFileForLegacy() throws IOException {
+        Path repoRoot = resolveRepoRoot();
+        Path buildGradle = repoRoot.resolve("neoforge/build.gradle");
+        assertTrue(Files.isRegularFile(buildGradle), "Missing neoforge/build.gradle at " + buildGradle);
+
+        String content = Files.readString(buildGradle);
+        assertTrue(content.contains("\"logo_property\""),
+                "Expected ProcessResources to configure logo_property input and expansion");
+        assertTrue(content.contains(">= 26 ? \"iconFile\" : \"logoFile\""),
+                "Expected MC major >= 26 to use iconFile and legacy versions to fall back to logoFile");
+        assertFalse(content.contains("neoforge.warnings.logofile.hide"),
+                "neoforge/build.gradle must not suppress logoFile dev warnings");
     }
 
     @Test

@@ -17,6 +17,8 @@ repositories {
 }
 
 def uiVersion = project.hasProperty("ui_version") ? project.ui_version : "21"
+def mcMajor = Integer.parseInt(project.minecraft_version.toString().tokenize('.')[0])
+def neoforgeLogoProperty = mcMajor >= 26 ? "iconFile" : "logoFile"
 
 // Compile common sources directly (avoids Loom-vs-ModDevGradle :common jar remapping collisions)
 sourceSets.main.java.srcDirs += [
@@ -57,6 +59,7 @@ tasks.withType(ProcessResources).configureEach {
     inputs.property "minecraft_version", project.minecraft_version
     inputs.property "neoforge_version", project.neoforge_version
     inputs.property "java_version", project.java_version
+    inputs.property "logo_property", neoforgeLogoProperty
 
     exclude '**/.DS_Store'
 
@@ -64,7 +67,8 @@ tasks.withType(ProcessResources).configureEach {
         expand "version": project.version,
                "minecraft_version": project.minecraft_version,
                "neoforge_version": project.neoforge_version,
-               "java_version": project.java_version
+               "java_version": project.java_version,
+               "logo_property": neoforgeLogoProperty
     }
 }
 
